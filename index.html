@@ -786,11 +786,11 @@ function plotSVG(R, W, H) {
     const k1 = { x: B.x0, y: B.y0 }, k2 = { x: B.x1, y: B.y0 }, k3 = { x: B.x1, y: B.y1 }, k4 = { x: B.x0, y: B.y1 };
     return cross(a, b, k1, k2) || cross(a, b, k2, k3) || cross(a, b, k3, k4) || cross(a, b, k4, k1);
   };
-  const placed = [];
+  const placed = [{ x0: W - 34, x1: W, y0: H - 58, y1: H }]; // the north arrow
   for (const it of items) {
     const x = +X(it.c), y = +Y(it.c);
     const sub = `${it.r.p.v}${unusedPair(it.r.p) ? " (unused)" : ""}`;
-    const w = 6.8 * Math.max(String(it.r.p.c).length, sub.length) + 4, h = 26;
+    const w = 7.2 * Math.max(String(it.r.p.c).length, sub.length) + 4, h = 26;
     let best = null;
     for (const r of [12, 20, 30, 44]) for (let s = 0; s < 16; s++) {
       const t = s * Math.PI / 8, ux = Math.cos(t), uy = -Math.sin(t);
