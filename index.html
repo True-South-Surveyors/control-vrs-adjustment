@@ -762,21 +762,51 @@ function plotSVG(R, W, H) {
     g += `<line class="pl-vec-b" x1="${X(it.c)}" y1="${Y(it.c)}" x2="${X(it.b)}" y2="${Y(it.b)}"/>`;
     if (R.hasAdj) g += `<line class="pl-vec-a" x1="${X(it.c)}" y1="${Y(it.c)}" x2="${X(it.a)}" y2="${Y(it.a)}"/>`;
   }
-  const boxes = [];
+  // Everything drawn, in screen units, so each label can be placed clear of it
+  const P = p => ({ x: +X(p), y: +Y(p) });
+  const segs = [], marks = [];
+  const ring = pts => { if (pts.length < 2) return; for (let i = 0; i < pts.length; i++) { if (pts.length === 2 && i === 1) break; segs.push([P(pts[i]), P(pts[(i + 1) % pts.length])]); } };
+  ring(items.map(i => i.c)); ring(items.map(i => i.b)); if (R.hasAdj) ring(items.map(i => i.a));
+  for (const it of items) {
+    segs.push([P(it.c), P(it.b)]); if (R.hasAdj) segs.push([P(it.c), P(it.a)]);
+    marks.push(P(it.c), P(it.b)); if (R.hasAdj) marks.push(P(it.a));
+  }
   for (const it of items) {
     const x = +X(it.c), y = +Y(it.c);
     g += `<rect class="pl-ctrl-pt" x="${x - 3.5}" y="${y - 3.5}" width="7" height="7"/>`;
     g += `<circle class="pl-before-pt" cx="${X(it.b)}" cy="${Y(it.b)}" r="3.6"/>`;
     if (R.hasAdj) g += `<circle class="pl-after-pt" cx="${X(it.a)}" cy="${Y(it.a)}" r="3.4"/>`;
-    const ux = Math.cos(it.ang), uy = -Math.sin(it.ang), lx = x + ux * 16;
-    let ly = y + uy * 16 + 4;
-    const anchor = ux > 0.3 ? "start" : ux < -0.3 ? "end" : "middle";
-    const wpx = 7 * Math.max(it.r.p.c.length, it.r.p.v.length + 2), x0 = anchor === "start" ? lx : anchor === "end" ? lx - wpx : lx - wpx / 2;
-    const hits = b => !(x0 + wpx < b.x0 || b.x0 + b.w < x0 || ly + 14 < b.y - 12 || b.y + 14 < ly - 12);
-    for (let tries = 0; tries < 6 && boxes.some(hits); tries++) ly += (uy > 0 ? 1 : -1) * 28;
-    boxes.push({ x0, w: wpx, y: ly });
-    g += `<text class="pl-txt" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${esc(it.r.p.c)}</text>`;
-    g += `<text class="pl-sub" x="${lx.toFixed(1)}" y="${(ly + 12).toFixed(1)}" text-anchor="${anchor}">${esc(it.r.p.v)}${unusedPair(it.r.p) ? " (unused)" : ""}</text>`;
+  }
+  // Label placement: try spots all round each control point and keep the one that
+  // crosses no line, marker or earlier label, preferring the side away from the middle
+  const inBox = (p, b) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+  const cross = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)); return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b); };
+  const segHits = ([a, b], B) => {
+    if (inBox(a, B) || inBox(b, B)) return true;
+    const k1 = { x: B.x0, y: B.y0 }, k2 = { x: B.x1, y: B.y0 }, k3 = { x: B.x1, y: B.y1 }, k4 = { x: B.x0, y: B.y1 };
+    return cross(a, b, k1, k2) || cross(a, b, k2, k3) || cross(a, b, k3, k4) || cross(a, b, k4, k1);
+  };
+  const placed = [];
+  for (const it of items) {
+    const x = +X(it.c), y = +Y(it.c);
+    const sub = `${it.r.p.v}${unusedPair(it.r.p) ? " (unused)" : ""}`;
+    const w = 6.8 * Math.max(String(it.r.p.c).length, sub.length) + 4, h = 26;
+    let best = null;
+    for (const r of [12, 20, 30, 44]) for (let s = 0; s < 16; s++) {
+      const t = s * Math.PI / 8, ux = Math.cos(t), uy = -Math.sin(t);
+      const cx = x + ux * r + (ux > 0.3 ? w / 2 : ux < -0.3 ? -w / 2 : 0);
+      const cy = y + uy * r + (uy > 0.3 ? h / 2 : uy < -0.3 ? -h / 2 : 0);
+      const B = { x0: cx - w / 2 - 2, x1: cx + w / 2 + 2, y0: cy - h / 2 - 2, y1: cy + h / 2 + 2 };
+      let cost = r * 0.4 + 12 * (1 - Math.cos(t - it.ang));
+      if (B.x0 < 2 || B.x1 > W - 2 || B.y0 < 2 || B.y1 > H - 26) cost += 500;
+      for (const q of placed) if (!(B.x1 < q.x0 || q.x1 < B.x0 || B.y1 < q.y0 || q.y1 < B.y0)) cost += 1000;
+      for (const sg of segs) if (segHits(sg, B)) cost += 100;
+      for (const m of marks) if (inBox(m, { x0: B.x0 - 3, x1: B.x1 + 3, y0: B.y0 - 3, y1: B.y1 + 3 })) cost += 100;
+      if (!best || cost < best.cost) best = { cost, cx, cy, B };
+    }
+    placed.push(best.B);
+    g += `<text class="pl-txt" x="${best.cx.toFixed(1)}" y="${(best.cy - 2).toFixed(1)}" text-anchor="middle">${esc(it.r.p.c)}</text>`;
+    g += `<text class="pl-sub" x="${best.cx.toFixed(1)}" y="${(best.cy + 10).toFixed(1)}" text-anchor="middle">${esc(sub)}</text>`;
   }
   // error scale bar and north arrow
   const barFt = niceNum(maxRes / 2), barPx = barFt * k * sc;
