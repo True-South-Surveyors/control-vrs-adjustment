@@ -99,9 +99,13 @@ blocks you, follow its message. Never edit or disable them unless a person expli
      plain-English summary of what was checked (including which review level) and anything we
      should know.
      New commits after approval need a fresh review and a fresh comment.
-9. **Merge:** `gh pr merge --squash --delete-branch --match-head-commit <approved full sha>`, as a
-   command on its own with no quoted text (the one exception is the rules sync in the `sync-rules` skill, where it
-   follows a single `cd "<clone>" &&` in Bash or `Set-Location "<clone>";` in PowerShell). The sha makes GitHub refuse the merge if anything was
+9. **Merge:** `gh pr merge <PR number> --squash --delete-branch --match-head-commit <approved full sha>`, as a
+   command on its own with no quoted text. The one exception is merging in another repo's folder,
+   for example a PR in another of our repos while the session is open in this one, or the rules
+   sync in the `sync-rules` skill: then a single `Set-Location "<folder>";` (PowerShell) or
+   `cd "<folder>" &&` (Bash) goes in front, with that repo's folder written out in full and no
+   variables such as `$env:TEMP` (its quotes are the only ones allowed), because the guard refuses
+   `--repo`. The sha makes GitHub refuse the merge if anything was
    pushed after the review. A person will be asked to approve it. If the guard says the base branch
    has moved on (the other person merged first), go back to step 7.
 10. **Tidy up:** `git switch main`, then `git pull`.
