@@ -58,10 +58,10 @@ When asked to "push the new rules to all our repos", for each repo in
   never has it).
   Add a `.githooks/<hook name>` for each that calls the existing script, keep the script's Unix line
   endings (add a `.gitattributes` line for it if needed), update any notes that say to set
-  `core.hooksPath`, and prove each hook still works in the clone, with `git -C "<clone>"` (for example a test commit it
-  should refuse, then throw that commit away; for a check that reads a private, git-ignored list,
-  put a throwaway fake list in the clone for the test). Example: pdf-viewer's job-info check in
-  `tools/hooks/`, which reads job names from the ignored `testfiles/ALIASES.md`.
+  `core.hooksPath`, and prove each hook still works in the clone, with `git -C "<clone>"` (for example a test commit of
+  a made-up sample file it should refuse, then throw that commit away; never a real job file).
+  Example: pdf-viewer's job-file check, `tools/hooks/job-info-guard.sh`, which `.githooks/pre-commit`
+  runs.
 - **Keep its CLAUDE.md.** If it has no `## About this project` section, put the template part on
   top and move the entire existing file, unchanged, under `## About this project`, with its
   headings pushed down two levels (`#` becomes `###`) so they all sit inside that section. If there
