@@ -41,11 +41,10 @@ blocks you, follow its message. Never edit or disable them unless a person expli
    `.githooks/pre-push`, the template's entries in `.claude/settings.json`, and the skills
    `.claude/skills/sync-rules/` and `.claude/skills/test-safety-checks/`) are changed only in
    the template (see "Team rules come from the template" below), even when the problem is found in
-   another repo. A repo's own checks, such as a client-name check in `tools/hooks/`, are changed in
-   that repo, only when a person asks or its About section says to (for example adding an ordinary
-   word to a list of allowed words), never so that a real name gets through, and with the Thorough
-   review. Before testing such a change, say how you plan to test it (with made-up names, never
-   real ones) and wait for our OK. In the
+   another repo. A repo's own checks, such as a job-file check in `tools/hooks/`, are changed in
+   that repo, only when a person asks or its About section says to, never so that a job file gets
+   through, and with the Thorough review. Before testing such a change, say how you plan to test it
+   (with sample files, never real job files) and wait for our OK. In the
    template, a change to the shared checks must pass
    `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/guard-tests.ps1`, with a new
    case in that file for each command whose answer it changes.
@@ -66,9 +65,8 @@ blocks you, follow its message. Never edit or disable them unless a person expli
    - **Light** (wording in a README or notes, code comments, colours, labels or layout):
      `/code-review low`, one pass. Never for CLAUDE.md, for notes that hold the repo's rules or that
      its data rules mention (for example pdf-viewer's NOTES.md and SPEC.md), or for anything listed
-     under Thorough. In a repo with client-data rules, every level also checks the diff and the PR's
-     GitHub text (branch name, title, description, review comment) against those rules, using the
-     check its About section describes.
+     under Thorough. In a repo that works with job files, every level also checks that the diff
+     adds no job files or other client data (see "Secrets").
    - **Standard** (the default for code changes): `/code-review medium`, or hand the diff to a fresh
      subagent that did not write the code. Fix real problems, then check just those fixes once;
      no repeated full rounds.
@@ -86,10 +84,9 @@ blocks you, follow its message. Never edit or disable them unless a person expli
      for our own team guardrails only (`.claude/hooks/`, `.githooks/` and these rules, which exist
      so we don't overwrite each other, not to stop attackers), theoretical edge cases, unusual ways
      of typing a command and deliberate attempts to get around them. List those in the approval
-     comment instead of fixing them, described in general terms with no client or job details.
-     Anything internet-facing, logins, passwords, file uploads and client-data checks are
-     different: there, a way an outsider could get in or client data could slip through is a real
-     problem even if it is unlikely.
+     comment instead of fixing them, described in general terms. Anything internet-facing, logins,
+     passwords, file uploads and job-file checks are different: there, a way an outsider could get
+     in or client data could slip through is a real problem even if it is unlikely.
    - **Re-reviews** after fixing review findings check only the fixes and what they could break,
      not the whole change again. New work, or a merge from `main`, after a review is not a
      re-review: it gets a fresh review of everything new. For the guard or pre-push, add a test
@@ -114,19 +111,17 @@ so the other person and the other machines can see it.
 
 ## Secrets
 
-Never put passwords, API keys, tokens, or client data in code or commits, and never put client or job
-details (their names, addresses, the names of their files, or sheet titles) in branch names, PR
-titles, PR descriptions or review comments: those reach GitHub without passing any commit check, and
-GitHub keeps their edit history. In a repo with a client-data check, run it on each of these before
-it is pushed or posted (steps 3, 6 and 8), not only at review, the way the repo's About section
-describes, with the text in a file in `$env:TEMP` (never in the repo) written with the Write tool.
-If the check skips lines starting with `#` (as `job-info-guard.sh` does), check a copy with leading
-`#` removed, using the Bash tool with forward-slash paths (`sed 's/^#*//' "<file>" > "<file>.chk"`;
-PowerShell has no `sed`), so Markdown headings are checked too. Capture everything it prints
-(`out=$(<check> 2>&1); echo "exit $? [$out]"`) so no warning is shortened away; it counts as
-checked only if it exits 0 and prints nothing. Use a `.env` file
-(git-ignored) and keep a `.env.example` with the variable names and fake values. If a secret is ever
-committed, tell us immediately so we can change it. Removing it from the code is not enough.
+Never put passwords, API keys or tokens in code or commits. Use a `.env` file (git-ignored) and
+keep a `.env.example` with the variable names and fake values. If a secret is ever committed, tell
+us immediately so we can change it. Removing it from the code is not enough.
+
+Job and client names, addresses, file names and sheet titles may appear anywhere on GitHub (files,
+commits, branch names, PR titles and descriptions, review comments) and on Notion cards. Job files
+and other client data still never go in git: plan PDFs, drawings, Topcon and Carlson files,
+pictures and other files from a job, survey data, and client contact details. In a repo with a
+job-file check, that check refuses job files at commit. A repo
+whose own check or About section still refuses names keeps doing so until that repo's own pull
+request changes it.
 
 ## Bugs, ideas and tasks
 
@@ -144,7 +139,8 @@ Notion page "Task List" (https://app.notion.com/p/c4cac42f75c449fe87fb9598d4fb37
   and read the open matches, so a card isn't made twice.
 - Tick Done when the work reaches the people who use it: when it is merged, or, in a repo with
   releases, when it is released.
-- Cards follow the same rule on client and job details as GitHub text does in this repo.
+- Cards may name jobs and clients (see "Secrets"), but job files, other client data (survey data,
+  client contact details) and passwords, keys or tokens stay off them.
 - No new GitHub issues. This rule wins over any older rule in a repo's About section that says
   bugs or tasks are GitHub issues (that part is updated in its own PR). Issues already open stay
   where they are until a person says to move them.

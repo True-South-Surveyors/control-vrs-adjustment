@@ -74,17 +74,12 @@ When asked to "push the new rules to all our repos", for each repo in
   `git tag vX <hash of the version-bump commit>` (by its hash, in case the other person merged
   something after it) and `git push origin vX`). Show us each conflict and the proposed rewrite before
   committing.
-- **Its client data rules cover GitHub text too.** If the repo handles client or job data (written
-  rules, or signs such as ignore-file comments or notes about real job folders), write into its
-  About section that branch names, PR titles, PR descriptions and review comments must not contain
-  it, and how to check each one before it is pushed or posted. For pdf-viewer: use the Bash tool (Git Bash; `sh` isn't available in
-  PowerShell) from inside the person's own working copy of pdf-viewer (read-only, since only that
-  copy has the real `testfiles/ALIASES.md`) to run `tools/hooks/job-info-guard.sh message <file>`
-  on a copy of each text with leading `#` removed (`sed 's/^#*//'`), since the script skips `#`
-  lines; pass the file path in quotes with forward slashes. Use hyphens, not underscores, in branch
-  names so whole-word matching works. It counts as checked only if it exits 0 and prints nothing at
-  all; any output or a non-zero exit means it found job information or did not really check, so
-  fix the text or keep it generic (no job names, client file names or sheet titles) and say so.
+- **Keep job files out of git.** If the repo handles job files (written rules, or signs such as
+  ignore-file comments or notes about real job folders), make sure its About section says that job
+  files and other client data never go in git and how its check, if it has one, refuses them. Job and client names are
+  allowed in files, commits and GitHub text (see "Secrets" in the template's CLAUDE.md), except
+  where the repo's own check or About section still refuses them: leave that as it is, say so, and
+  leave changing it to that repo's own pull request.
 - If `.gitattributes` would change line endings of files already in the repo, say so before
   committing.
 
