@@ -144,7 +144,7 @@ button.danger { background: var(--bad); border-color: var(--bad); color: var(--p
 .subopts { display: grid; gap: 10px; border-left: 2px solid var(--grid); padding-left: 12px; }
 .empty { color: var(--muted); padding: 14px 8px; text-align: center; }
 details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
-/* Header (Dakota, Dec 2026): Show me how is the blue-outlined help button, the job-file actions sit in one Job menu, and the light/dark switch is small and set apart */
+/* Header (Dakota, Dec 2026): Help (first called Show me how) is the blue-outlined button that starts the guided tour, the job-file actions sit in one Job menu, and the light/dark switch is small and set apart */
 button.help { border-color: var(--accent); color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
 button.help .q { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1; }
 .menu-wrap { position: relative; }
@@ -153,7 +153,7 @@ button.help .q { display: inline-grid; place-items: center; width: 16px; height:
 .menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
 button.theme { font-size: 12.5px; padding: 4px 9px; color: var(--muted); margin-left: 10px; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 4px; font-size: 13px; z-index: 9; }
-/* Guided tour ("Show me how"): a card in the bottom corner, and an outline around the box it describes, with the rest of the page dimmed by a wide shadow. Nothing about it is saved. */
+/* Guided tour (the Help button): a card in the bottom corner, and an outline around the box it describes, with the rest of the page dimmed by a wide shadow. Nothing about it is saved. */
 .tour { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; z-index: 8; background: var(--panel); border: 2px solid var(--accent); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
 .tour h3 { font-family: var(--font-head); font-weight: 600; font-size: 16px; margin: 0; }
 .tour .row { justify-content: flex-end; }
@@ -220,7 +220,7 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
       <p class="hint">This job is kept only while this tab is open. Use Save for later (in the Job menu) to keep it.</p>
     </div>
     <div class="row">
-      <button type="button" class="help" id="tourBtn"><span class="q" aria-hidden="true">?</span>Show me how</button>
+      <button type="button" class="help" id="tourBtn" title="Walks you through the page, one box at a time."><span class="q" aria-hidden="true">?</span>Help</button>
       <div class="menu-wrap">
         <button type="button" id="jobBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="jobMenu">Job <span aria-hidden="true">▾</span></button>
         <div class="menu" id="jobMenu" role="menu" aria-labelledby="jobBtn" hidden>
@@ -1274,12 +1274,12 @@ addEventListener("storage", e => { if (e.key === THEME_KEY && (e.newValue === "l
 themeLabel();
 $("printBtn").addEventListener("click", () => { if (inFrame) $("printHint").hidden = false; window.print(); });
 
-// ---------- guided tour ("Show me how") ----------
+// ---------- guided tour (the Help button) ----------
 // Walks a new user through the page one box at a time. It changes nothing on the page except, when asked on an
 // empty page, loading the made-up example job. Keep the steps in step with the panels' names and buttons.
 const sec = id => $(id).closest("section");
 const TOUR = [
-  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br>The <b>Job</b> menu holds the file actions. <b>Save for later</b> saves everything on the page (points, pairs, adjustments and record details) to a file on your computer. <b>Open saved</b> opens that file so you can pick the check back up. <b>New job</b> clears the page. Click <b>Show me how</b> any time to see these steps again." },
+  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br>The <b>Job</b> menu holds the file actions. <b>Save for later</b> saves everything on the page (points, pairs, adjustments and record details) to a file on your computer. <b>Open saved</b> opens that file so you can pick the check back up. <b>New job</b> clears the page. Click <b>Help</b> any time to see these steps again." },
   { el: () => sec("h-pts"), h: "1 Points", b: "Click <b>Load .crd / .txt / .csv</b> and pick your coordinate file. One Carlson <code>.crd</code> can hold both the VRS shots and the control points. For a text file, set <b>Text column order</b> first." },
   { el: () => sec("h-pairs"), h: "2 Pairs", b: "Click <b>Select Range</b>, type the VRS shots that sit on a control point (for example <code>V1-V5</code>), then click <b>Add these points</b>. The page fills in the nearest control point within 5 ft, in italics: check each one. Untick <b>Incl.</b> for a pair you want reported but left out of the adjustment. The <b>Label</b> prints under the pair on the record sheet; leave it empty to print the control point's own description." },
   { el: () => sec("h-adj"), h: "3 Adjustment", b: "Choose how to bring the VRS shots onto the control points. Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box. Box 4, Results, shows the effect, so you can try options here and compare." },
