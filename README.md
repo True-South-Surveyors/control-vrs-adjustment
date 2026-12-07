@@ -13,6 +13,8 @@ A browser tool for checking surveyed VRS points against an engineer's control po
 
 The tool only reports adjustment parameters. Apply the adjustment yourself in Carlson.
 
+New to it? Click **Show me how** at the top of the page. A card walks you through each box in order, and on an empty page it can load the made-up example job for you.
+
 The page opens blank. To see a worked check, open [samples/example-job.vrscheck.json](samples/example-job.vrscheck.json) (made-up coordinates), click GitHub's "Download raw file" button, then load the file with **Open job**. Loading or pasting real points replaces the example.
 
 ## Privacy
