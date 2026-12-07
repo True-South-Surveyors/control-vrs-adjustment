@@ -51,6 +51,7 @@ h2 .n { font-family: var(--font-num); font-size: 12px; color: var(--accent-ink);
 /* Wide contents (the point list table, the paste box) scroll inside the panel instead of pushing past its edge into the next panel. */
 .panel > *, details > div { min-width: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sheet-actions { margin-top: 12px; }
 .hint { color: var(--muted); font-size: 12.5px; margin: 0; }
 .hint.warn { color: var(--warn); }
 .hint.bad { color: var(--bad); }
@@ -270,7 +271,7 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
       <!-- STEP 2 -->
       <section class="panel" aria-labelledby="h-pairs">
         <h2 id="h-pairs"><span class="n">2</span>Pairs</h2>
-        <p class="hint">Match each VRS point to the engineer's control point. Picking a V point (or a range with Select Range) suggests the nearest control point within 5 ft (in italics) and copies the V point's description as the label; type over either to change it. Untick "Incl." (include in adjustment) for check shots (check hub, base pole) so they're reported but left out of Translation (average), Best fit, and vertical Average and Split range. A pair you choose to hold, rotate to or use in Manual is used whether it's ticked or not.</p>
+        <p class="hint">Match each VRS point to the engineer's control point. Picking a V point (or a range with Select Range) suggests the nearest control point within 5 ft (in italics) and copies the V point's description as the label; type over either to change it. Untick "Incl." (include in adjustment) for check shots (check hub, base pole) so they're reported but left out of Translation (average), Best fit, and vertical Average and Split range. A pair you pick in box 3 (to hold, to match the rotation bearing, or in Manual) is used whether it's ticked or not.</p>
         <div class="tbl-wrap">
           <table class="pairs">
             <thead><tr><th>VRS</th><th></th><th>Control</th><th>Label</th><th title="Include in adjustment">Incl.</th><th></th></tr></thead>
@@ -374,13 +375,6 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
         </div>
         <label class="f"><span>Point notes (check hub, SIR, base pole)</span><textarea id="mPoints" rows="2" placeholder="V2 SIR w/ cap&#10;V3 chk hub/tac"></textarea></label>
         <label class="f"><span>Adjustment decision</span><textarea id="mDecision" rows="2" placeholder="Held 6000 range, split diff vertically"></textarea></label>
-        <div class="row">
-          <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
-          <button type="button" id="copyCsv">Copy table as CSV</button>
-          <button type="button" id="dlCsv">Download CSV</button>
-          <button type="button" id="dlPts">Download adjusted points</button>
-        </div>
-        <p class="hint" id="printHint" hidden>Printing is blocked in this preview. Open the downloaded VRS Control Check file in your browser to print or save a PDF.</p>
       </section>
       <!-- The record sheet is the only thing that prints; its panel look and heading are screen-only -->
       <section class="panel preview" aria-labelledby="h-pdf">
@@ -388,6 +382,14 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
         <div class="sheet-outer">
           <article class="sheet" id="sheet" aria-label="Record sheet"></article>
         </div>
+        <!-- Print and export buttons sit under the sheet they print (Dakota, Dec 2026); they are screen-only -->
+        <div class="row noprint sheet-actions">
+          <button type="button" class="primary" id="printBtn">Print / Save PDF</button>
+          <button type="button" id="copyCsv">Copy table as CSV</button>
+          <button type="button" id="dlCsv">Download CSV</button>
+          <button type="button" id="dlPts">Download adjusted points</button>
+        </div>
+        <p class="hint noprint" id="printHint" hidden>Printing is blocked in this preview. Open the downloaded VRS Control Check file in your browser to print or save a PDF.</p>
       </section>
 </div>
 <div class="toast noprint" id="toast" hidden></div>
@@ -978,7 +980,7 @@ function renderResults() {
     ["Vert RMS", st.vRmsB, st.vRmsA, vdp], ["Vert max", st.vMaxB, st.vMaxA, vdp],
   ].map(([l, b, a, dp]) => `<div class="stat"><small>${l}</small><b>${fmt(R.hasAdj ? a : b, dp)}</b>${R.hasAdj ? chg(b, a, dp) : `<span class="chg" style="color:var(--muted)">included pairs: ${st.n}</span>`}</div>`).join("");
   $("resBody").innerHTML = R.rows.map(({ p, b, a }) => `<tr>
-      <td class="mono">${esc(p.v)} → ${esc(p.c)} ${unusedPair(p) ? `<span class="pill check" title="Not ticked Incl. and not held or rotated to: reported, but not used to compute the adjustment">unused</span>` : ""}</td>
+      <td class="mono">${esc(p.v)} → ${esc(p.c)} ${unusedPair(p) ? `<span class="pill check" title="Not ticked Incl. and not picked in box 3: reported, but not used to compute the adjustment">unused</span>` : ""}</td>
       <td class="mono cb first">${bearing(b.az, b.h)}</td><td class="num cb">${fmt(b.h, hdp)}</td><td class="num cb">${fmtSigned(b.v, vdp)}</td>
       <td class="mono ca first">${R.hasAdj ? bearing(a.az, a.h) : ""}</td><td class="num ca">${R.hasAdj ? fmt(a.h, hdp) : ""}</td><td class="num ca">${R.hasAdj ? fmtSigned(a.v, vdp) : ""}</td>
     </tr>`).join("") || `<tr><td colspan="7" class="empty">Add pairs to see distances.</td></tr>`;
@@ -1287,7 +1289,7 @@ const TOUR = [
   { el: () => sec("h-scn"), h: "5 Compare Saved Adjustments", b: "Trying more than one adjustment? Click <b>Save this adjustment</b> at the bottom of box 3 for each one, then compare them here. <b>Use</b> brings one back." },
   { el: () => sec("h-rec"), h: "6 Record details", b: "Fill in the project, who prepared it, notes on the check shots, and why you chose the adjustment. All of it prints on the record sheet in box 7, below." },
   { el: () => sec("h-pdf"), h: "7 PDF Preview", b: "This is the record sheet, exactly as it will print: each pair before and after the adjustment, the adjustment used, the plot (once there are two or more pairs), and the record details from box 6. It updates as you change anything, so check it here before you print." },
-  { el: () => $("printBtn").parentElement, h: "Print the record", b: "Back in box 6, click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>Job</b>, then <b>New job</b>, when you're done." },
+  { el: () => $("printBtn").parentElement, h: "Print the record", b: "At the bottom of box 7, click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>Job</b>, then <b>New job</b>, when you're done." },
 ];
 let tourAt = -1, tourEl = null;
 function tourShow(i) {
