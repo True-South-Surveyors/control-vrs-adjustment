@@ -150,6 +150,8 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 .tour button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
 .tour-target { position: relative; z-index: 7; border-radius: 6px; outline: 3px solid var(--accent); outline-offset: 4px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6); scroll-margin-top: 16px; }
 .adj-panel.tour-target { position: sticky; }
+/* The header and the Print row have no background of their own, so give them one while outlined, or they look as dim as the page around them */
+header.top.tour-target, .row.tour-target { background: var(--panel); }
 @media (max-width: 960px) { .tour { max-height: 45vh; } .adj-panel.tour-target { position: relative; } }
 @media print { .tour-target { box-shadow: none !important; outline: none !important; } }
 /* The Adobe Acrobat browser extension adds a floating button to every page, over the tour card. Hidden on this page (Dakota, Dec 2026); the extension still works elsewhere. */
@@ -204,18 +206,18 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
     <div>
       <h1>VRS Control Check</h1>
       <p class="sub">Inverse each observed VRS point to the engineer's control, try adjustments, and print the record for the job file.</p>
-      <p class="hint">This job is kept only while this tab is open. Use Save job to keep it.</p>
+      <p class="hint">This job is kept only while this tab is open. Use Save for later to keep it.</p>
     </div>
     <div class="row">
       <button type="button" id="tourBtn">Show me how</button>
-      <span class="file"><button type="button">Open job</button><input id="jobFile" type="file" accept=".json,application/json" aria-label="Open a saved job file"></span>
-      <button type="button" id="saveJob">Save job</button>
+      <span class="file"><button type="button">Open saved</button><input id="jobFile" type="file" accept=".json,application/json" aria-label="Open a file made with Save for later" title="Opens a file made with Save for later, so you can pick the check back up where you left off."></span>
+      <button type="button" id="saveJob" title="Saves everything on this page (points, pairs, adjustments and record details) to a file on your computer, so you can finish the check later with Open saved.">Save for later</button>
       <button type="button" id="resetJob">New job</button>
       <button type="button" id="themeBtn">Light mode</button>
     </div>
   </header>
   <div class="panel confirm noprint" id="resetBar" hidden role="alertdialog" aria-labelledby="resetMsg">
-    <p id="resetMsg" style="margin:0"><b>Start a new job?</b> This clears the loaded points, pairs, adjustments and record details. Save the job first if you want to keep it.</p>
+    <p id="resetMsg" style="margin:0"><b>Start a new job?</b> This clears the loaded points, pairs, adjustments and record details. Use Save for later first if you want to keep it.</p>
     <div class="row"><button type="button" id="resetCancel">Keep working</button><button type="button" class="danger" id="resetYes">Clear and start new</button></div>
   </div>
 
@@ -1210,12 +1212,12 @@ $("dlPts").addEventListener("click", () => {
   download(`${S.meta.project || "control-check"}-adjusted-VRS.txt`, txt, "text/plain");
 });
 $("saveJob").addEventListener("click", () => download(`${S.meta.project || "control-check"}.vrscheck.json`, JSON.stringify(S, null, 1), "application/json"));
-// Replaces the page's job with a saved one (Open job, or the tour's example); throws if it isn't a saved job
+// Replaces the page's job with a saved one (Open saved, or the tour's example); throws if it isn't a saved job
 function openJob(o) { if (!o.points) throw 0; S = Object.assign(BLANK(), o); if (S.example) S.sample = true; delete S.example; delete $("ptStatus").dataset.msg; changed(true); }
 $("jobFile").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { openJob(JSON.parse(await f.text())); toast("Job opened."); }
-  catch (_) { toast("That file isn't a saved job."); }
+  try { openJob(JSON.parse(await f.text())); toast("Saved check opened."); }
+  catch (_) { toast("That isn't a file made with Save for later."); }
 });
 // New job asks in a separate bar; its Clear button is far from New job and ignores clicks for a moment
 let resetShownAt = 0;
@@ -1247,7 +1249,7 @@ $("printBtn").addEventListener("click", () => { if (inFrame) $("printHint").hidd
 // empty page, loading the made-up example job. Keep the steps in step with the panels' names and buttons.
 const sec = id => $(id).closest("section");
 const TOUR = [
-  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br><b>Save job</b> downloads a copy of everything on the page (points, pairs, adjustments and record details) as a file on your computer. <b>Open job</b> loads that file back later. <b>New job</b> clears the page." },
+  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br><b>Save for later</b> saves everything on the page (points, pairs, adjustments and record details) to a file on your computer. <b>Open saved</b> opens that file so you can pick the check back up. <b>New job</b> clears the page." },
   { el: () => sec("h-pts"), h: "1 Points", b: "Click <b>Load .crd / .txt / .csv</b> and pick your coordinate file. One Carlson <code>.crd</code> can hold both the VRS shots and the control points. For a text file, set <b>Text column order</b> first." },
   { el: () => sec("h-pairs"), h: "2 Pairs", b: "Click <b>Select Range</b>, type the VRS shots that sit on a control point (for example <code>V1-V5</code>), then click <b>Add these points</b>. The page fills in the nearest control point within 5 ft, in italics: check each one. Untick <b>Incl.</b> for a pair you want reported but left out of the adjustment. The <b>Label</b> prints under the pair on the record sheet; leave it empty to print the control point's own description." },
   { el: () => sec("h-adj"), h: "3 Adjustment", b: "Choose how to bring the VRS shots onto the control points. Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box. Results, next, shows the effect, so you can try options here and compare." },
@@ -1283,7 +1285,7 @@ $("tourEx").addEventListener("click", async () => {
     const o = await r.json();
     if (S.order.length) { toast("Points are already loaded, so the example wasn't opened."); $("tourExRow").hidden = true; return; }
     openJob(o); $("tourExRow").hidden = true; toast("Example job loaded. Loading your own points replaces it.");
-  } catch (_) { toast("The example couldn't load here. Use Open job and pick samples/example-job.vrscheck.json."); }
+  } catch (_) { toast("The example couldn't load here. Use Open saved and pick samples/example-job.vrscheck.json."); }
 });
 
 S = restore() || BLANK();
