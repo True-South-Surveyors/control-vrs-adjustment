@@ -4,7 +4,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
 <style>
-/* Layout: three rows of two panels sharing one narrow left and one wide right column (Points | Pairs, Adjustment | Results, Compare Saved Adjustments | Record details); the field record sheet sits below and is the only thing that prints. */
+/* Layout: two rows of two panels sharing one narrow left and one wide right column (1 Points | 2 Pairs, 3 Adjustment | 4 Results), then full-width panels: 5 Compare Saved Adjustments, 6 PDF Preview (the field record sheet, the only thing that prints), 7 Record details. */
 :root {
   --bg: #eef0f3;
   --panel: #ffffff;
@@ -95,12 +95,12 @@ td.mono { font-family: var(--font-num); white-space: nowrap; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* All three rows share one set of column edges: a narrow left column and a wide right one. */
+/* Both two-panel rows share one set of column edges: a narrow left column and a wide right one. */
 .setup, .bench { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
 /* Points and Pairs are drawn the same height; their contents stay at the top. */
 .setup.same-height { align-items: stretch; }
 .setup.same-height > .panel { align-content: start; }
-/* Compare Saved Adjustments: name on its own line, numbers below, tight enough for the narrow column. */
+/* Compare Saved Adjustments: name on its own line, numbers below. */
 .scn th, .scn td { padding-left: 4px; padding-right: 4px; }
 .scn thead th { white-space: normal; }
 .scn .scn-name td { font-weight: 500; border-bottom: none; padding-top: 10px; padding-bottom: 0; }
@@ -193,6 +193,7 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
   .wrap { padding: 0; max-width: none; display: block; }
   .noprint { display: none !important; }
   .sheet-outer { overflow: visible; }
+  .preview { display: block; border: 0; border-radius: 0; padding: 0; background: none; }
   .sheet { padding: .4in .5in; gap: 10px; }
   .sheet td { padding: 3px 8px; }
   .sheet { border: 0; min-width: 0; max-width: none; width: 8.5in; min-height: 11in; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -308,7 +309,7 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
       </section>
       <section class="panel" aria-labelledby="h-res">
         <div class="row" style="justify-content:space-between">
-          <h2 id="h-res">Results</h2>
+          <h2 id="h-res"><span class="n">4</span>Results</h2>
           <div class="row">
             <label class="f" style="width:96px"><span>Horiz dp</span><select id="hdp"><option>3</option><option selected>4</option></select></label>
             <label class="f" style="width:96px"><span>Vert dp</span><select id="vdp"><option selected>2</option><option>3</option></select></label>
@@ -335,9 +336,9 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
       </section>
   </div>
 
-  <div class="setup noprint">
-      <section class="panel" aria-labelledby="h-scn">
-        <h2 id="h-scn">Compare Saved Adjustments</h2>
+  <!-- Below the two-column rows, each section runs the full width (Dakota, Dec 2026): 5 Compare Saved Adjustments, 6 PDF Preview, 7 Record details -->
+      <section class="panel noprint" aria-labelledby="h-scn">
+        <h2 id="h-scn"><span class="n">5</span>Compare Saved Adjustments</h2>
         <div class="tbl-wrap">
           <table class="scn">
             <thead><tr><th class="num">Horiz RMS</th><th class="num">Horiz max</th><th class="num">Vert RMS</th><th class="num">Vert max</th><th></th></tr></thead>
@@ -345,8 +346,15 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
           </table>
         </div>
       </section>
-      <section class="panel" aria-labelledby="h-rec">
-        <h2 id="h-rec">Record details</h2>
+      <!-- The record sheet is the only thing that prints; its panel look and heading are screen-only -->
+      <section class="panel preview" aria-labelledby="h-pdf">
+        <h2 id="h-pdf" class="noprint"><span class="n">6</span>PDF Preview</h2>
+        <div class="sheet-outer">
+          <article class="sheet" id="sheet" aria-label="Record sheet"></article>
+        </div>
+      </section>
+      <section class="panel noprint" aria-labelledby="h-rec">
+        <h2 id="h-rec"><span class="n">7</span>Record details</h2>
         <div class="two">
           <label class="f"><span>Project</span><input type="text" id="mProject" placeholder="Project name"></label>
           <label class="f"><span>Sheet subtitle</span><input type="text" id="mSub" placeholder="Control"></label>
@@ -365,12 +373,6 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
         </div>
         <p class="hint" id="printHint" hidden>Printing is blocked in this preview. Open the downloaded VRS Control Check file in your browser to print or save a PDF.</p>
       </section>
-  </div>
-
-
-  <div class="sheet-outer">
-    <article class="sheet" id="sheet" aria-label="Record sheet"></article>
-  </div>
 </div>
 <div class="toast noprint" id="toast" hidden></div>
 <div class="tour noprint" id="tour" role="dialog" aria-labelledby="tourH" aria-describedby="tourB" hidden>
@@ -1252,11 +1254,11 @@ const TOUR = [
   { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br><b>Save for later</b> saves everything on the page (points, pairs, adjustments and record details) to a file on your computer. <b>Open saved</b> opens that file so you can pick the check back up. <b>New job</b> clears the page." },
   { el: () => sec("h-pts"), h: "1 Points", b: "Click <b>Load .crd / .txt / .csv</b> and pick your coordinate file. One Carlson <code>.crd</code> can hold both the VRS shots and the control points. For a text file, set <b>Text column order</b> first." },
   { el: () => sec("h-pairs"), h: "2 Pairs", b: "Click <b>Select Range</b>, type the VRS shots that sit on a control point (for example <code>V1-V5</code>), then click <b>Add these points</b>. The page fills in the nearest control point within 5 ft, in italics: check each one. Untick <b>Incl.</b> for a pair you want reported but left out of the adjustment. The <b>Label</b> prints under the pair on the record sheet; leave it empty to print the control point's own description." },
-  { el: () => sec("h-adj"), h: "3 Adjustment", b: "Choose how to bring the VRS shots onto the control points. Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box. Results, next, shows the effect, so you can try options here and compare." },
-  { el: () => sec("h-res"), h: "Results", b: "The <b>Before</b> columns show how far each VRS shot is from its control point: the bearing, the horizontal distance, and <b>Vert</b> (control minus VRS). Look at how big the misses are, and whether they all point the same way. The <b>After</b> columns show what is left once the adjustment in box 3 is applied. <b>Horiz dp</b> and <b>Vert dp</b> set the decimals." },
-  { el: () => sec("h-scn"), h: "Compare Saved Adjustments", b: "Trying more than one adjustment? Click <b>Save this adjustment</b> at the bottom of box 3 for each one, then compare them here. <b>Use</b> brings one back." },
-  { el: () => sec("h-rec"), h: "Record details", b: "Fill in the project, who prepared it, notes on the check shots, and why you chose the adjustment. All of it prints on the record sheet below." },
-  { el: () => document.querySelector(".sheet-outer"), h: "Record sheet preview", b: "This is the record sheet, exactly as it will print: your record details, each pair before and after the adjustment, the adjustment used, and the plot. It updates as you change anything above, so check it here before you print." },
+  { el: () => sec("h-adj"), h: "3 Adjustment", b: "Choose how to bring the VRS shots onto the control points. Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box. Box 4, Results, shows the effect, so you can try options here and compare." },
+  { el: () => sec("h-res"), h: "4 Results", b:"The <b>Before</b> columns show how far each VRS shot is from its control point: the bearing, the horizontal distance, and <b>Vert</b> (control minus VRS). Look at how big the misses are, and whether they all point the same way. The <b>After</b> columns show what is left once the adjustment in box 3 is applied. <b>Horiz dp</b> and <b>Vert dp</b> set the decimals." },
+  { el: () => sec("h-scn"), h: "5 Compare Saved Adjustments", b: "Trying more than one adjustment? Click <b>Save this adjustment</b> at the bottom of box 3 for each one, then compare them here. <b>Use</b> brings one back." },
+  { el: () => sec("h-pdf"), h: "6 PDF Preview", b: "This is the record sheet, exactly as it will print: each pair before and after the adjustment, the adjustment used, the plot (once there are two or more pairs), and the record details from box 7. It updates as you change anything, so check it here before you print." },
+  { el: () => sec("h-rec"), h: "7 Record details", b: "Fill in the project, who prepared it, notes on the check shots, and why you chose the adjustment. All of it prints on the record sheet in box 6, above." },
   { el: () => $("printBtn").parentElement, h: "Print the record", b: "Click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>New job</b> when you're done." },
 ];
 let tourAt = -1, tourEl = null;
