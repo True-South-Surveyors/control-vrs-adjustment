@@ -143,13 +143,17 @@ button.danger { background: var(--bad); border-color: var(--bad); color: var(--p
 .empty { color: var(--muted); padding: 14px 8px; text-align: center; }
 details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 4px; font-size: 13px; z-index: 9; }
-/* Guided tour ("Show me how"): a card in the bottom corner, and an outline around the box it describes. Nothing about it is saved. */
+/* Guided tour ("Show me how"): a card in the bottom corner, and an outline around the box it describes, with the rest of the page dimmed by a wide shadow. Nothing about it is saved. */
 .tour { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; z-index: 8; background: var(--panel); border: 2px solid var(--accent); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
 .tour h3 { font-family: var(--font-head); font-weight: 600; font-size: 16px; margin: 0; }
 .tour .row { justify-content: flex-end; }
 .tour button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
-.tour-target { outline: 3px solid var(--accent); outline-offset: 4px; scroll-margin-top: 16px; }
-@media (max-width: 960px) { .tour { max-height: 45vh; } }
+.tour-target { position: relative; z-index: 7; border-radius: 6px; outline: 3px solid var(--accent); outline-offset: 4px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6); scroll-margin-top: 16px; }
+.adj-panel.tour-target { position: sticky; }
+@media (max-width: 960px) { .tour { max-height: 45vh; } .adj-panel.tour-target { position: relative; } }
+@media print { .tour-target { box-shadow: none !important; outline: none !important; } }
+/* The Adobe Acrobat browser extension adds a floating button to every page, over the tour card. Hidden on this page (Dakota, Dec 2026); the extension still works elsewhere. */
+#aiFabShadowRoot { display: none !important; }
 
 /* Field record sheet: engineering-paper grid, always light so it prints like the hand sheet */
 .sheet-outer { overflow-x: auto; }
@@ -1243,13 +1247,14 @@ $("printBtn").addEventListener("click", () => { if (inFrame) $("printHint").hidd
 // empty page, loading the made-up example job. Keep the steps in step with the panels' names and buttons.
 const sec = id => $(id).closest("section");
 const TOUR = [
-  { el: () => document.querySelector("header.top"), h: "Welcome", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer. <b>Save job</b> keeps a copy of your work; <b>New job</b> clears the page." },
+  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br><b>Save job</b> downloads a copy of everything on the page (points, pairs, adjustments and record details) as a file on your computer. <b>Open job</b> loads that file back later. <b>New job</b> clears the page." },
   { el: () => sec("h-pts"), h: "1 Points", b: "Click <b>Load .crd / .txt / .csv</b> and pick your coordinate file. One Carlson <code>.crd</code> can hold both the VRS shots and the control points. For a text file, set <b>Text column order</b> first." },
   { el: () => sec("h-pairs"), h: "2 Pairs", b: "Click <b>Select Range</b>, type the VRS shots that sit on a control point (for example <code>V1-V5</code>), then click <b>Add these points</b>. The page fills in the nearest control point within 5 ft, in italics: check each one. Untick <b>Incl.</b> for a pair you want reported but left out of the adjustment. The <b>Label</b> prints under the pair on the record sheet; leave it empty to print the control point's own description." },
-  { el: () => sec("h-res"), h: "Results", b: "The <b>Before</b> columns show how far each VRS shot is from its control point: the bearing, the horizontal distance, and <b>Vert</b> (control minus VRS). Look at how big the misses are, and whether they all point the same way. <b>Horiz dp</b> and <b>Vert dp</b> set the decimals." },
-  { el: () => sec("h-adj"), h: "3 Adjustment", b: "Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box, and the <b>After</b> columns in Results show what is left." },
+  { el: () => sec("h-adj"), h: "3 Adjustment", b: "Choose how to bring the VRS shots onto the control points. Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box. Results, next, shows the effect, so you can try options here and compare." },
+  { el: () => sec("h-res"), h: "Results", b: "The <b>Before</b> columns show how far each VRS shot is from its control point: the bearing, the horizontal distance, and <b>Vert</b> (control minus VRS). Look at how big the misses are, and whether they all point the same way. The <b>After</b> columns show what is left once the adjustment in box 3 is applied. <b>Horiz dp</b> and <b>Vert dp</b> set the decimals." },
   { el: () => sec("h-scn"), h: "Compare Saved Adjustments", b: "Trying more than one adjustment? Click <b>Save this adjustment</b> at the bottom of box 3 for each one, then compare them here. <b>Use</b> brings one back." },
   { el: () => sec("h-rec"), h: "Record details", b: "Fill in the project, who prepared it, notes on the check shots, and why you chose the adjustment. All of it prints on the record sheet below." },
+  { el: () => document.querySelector(".sheet-outer"), h: "Record sheet preview", b: "This is the record sheet, exactly as it will print: your record details, each pair before and after the adjustment, the adjustment used, and the plot. It updates as you change anything above, so check it here before you print." },
   { el: () => $("printBtn").parentElement, h: "Print the record", b: "Click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>New job</b> when you're done." },
 ];
 let tourAt = -1, tourEl = null;
