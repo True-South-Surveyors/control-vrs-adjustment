@@ -143,6 +143,13 @@ button.danger { background: var(--bad); border-color: var(--bad); color: var(--p
 .empty { color: var(--muted); padding: 14px 8px; text-align: center; }
 details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 4px; font-size: 13px; z-index: 9; }
+/* Guided tour ("Show me how"): a card in the bottom corner, and an outline around the box it describes. Nothing about it is saved. */
+.tour { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; z-index: 8; background: var(--panel); border: 2px solid var(--accent); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
+.tour h3 { font-family: var(--font-head); font-weight: 600; font-size: 16px; margin: 0; }
+.tour .row { justify-content: flex-end; }
+.tour button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+.tour-target { outline: 3px solid var(--accent); outline-offset: 4px; scroll-margin-top: 16px; }
+@media (max-width: 960px) { .tour { max-height: 45vh; } }
 
 /* Field record sheet: engineering-paper grid, always light so it prints like the hand sheet */
 .sheet-outer { overflow-x: auto; }
@@ -196,6 +203,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
       <p class="hint">This job is kept only while this tab is open. Use Save job to keep it.</p>
     </div>
     <div class="row">
+      <button type="button" id="tourBtn">Show me how</button>
       <span class="file"><button type="button">Open job</button><input id="jobFile" type="file" accept=".json,application/json" aria-label="Open a saved job file"></span>
       <button type="button" id="saveJob">Save job</button>
       <button type="button" id="resetJob">New job</button>
@@ -359,6 +367,17 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
   </div>
 </div>
 <div class="toast noprint" id="toast" hidden></div>
+<div class="tour noprint" id="tour" role="dialog" aria-labelledby="tourH" aria-describedby="tourB" hidden>
+  <p class="hint" id="tourN"></p>
+  <h3 id="tourH"></h3>
+  <div id="tourB" aria-live="polite"></div>
+  <div class="row" id="tourExRow" style="justify-content:flex-start" hidden><button type="button" id="tourEx">Load the example job</button></div>
+  <div class="row">
+    <button type="button" class="ghost" id="tourClose">Close</button>
+    <button type="button" id="tourBack">Back</button>
+    <button type="button" class="primary" id="tourNext">Next</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -1187,9 +1206,11 @@ $("dlPts").addEventListener("click", () => {
   download(`${S.meta.project || "control-check"}-adjusted-VRS.txt`, txt, "text/plain");
 });
 $("saveJob").addEventListener("click", () => download(`${S.meta.project || "control-check"}.vrscheck.json`, JSON.stringify(S, null, 1), "application/json"));
+// Replaces the page's job with a saved one (Open job, or the tour's example); throws if it isn't a saved job
+function openJob(o) { if (!o.points) throw 0; S = Object.assign(BLANK(), o); if (S.example) S.sample = true; delete S.example; delete $("ptStatus").dataset.msg; changed(true); }
 $("jobFile").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (!o.points) throw 0; S = Object.assign(BLANK(), o); if (S.example) S.sample = true; delete S.example; delete $("ptStatus").dataset.msg; changed(true); toast("Job opened."); }
+  try { openJob(JSON.parse(await f.text())); toast("Job opened."); }
   catch (_) { toast("That file isn't a saved job."); }
 });
 // New job asks in a separate bar; its Clear button is far from New job and ignores clicks for a moment
@@ -1216,6 +1237,49 @@ if (osDark.addEventListener) osDark.addEventListener("change", themeLabel); else
 addEventListener("storage", e => { if (e.key === THEME_KEY && (e.newValue === "light" || e.newValue === "dark")) { document.documentElement.dataset.theme = e.newValue; themeLabel(); } });
 themeLabel();
 $("printBtn").addEventListener("click", () => { if (inFrame) $("printHint").hidden = false; window.print(); });
+
+// ---------- guided tour ("Show me how") ----------
+// Walks a new user through the page one box at a time. It changes nothing on the page except, when asked on an
+// empty page, loading the made-up example job. Keep the steps in step with the panels' names and buttons.
+const sec = id => $(id).closest("section");
+const TOUR = [
+  { el: () => document.querySelector("header.top"), h: "Welcome", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer. <b>Save job</b> keeps a copy of your work; <b>New job</b> clears the page." },
+  { el: () => sec("h-pts"), h: "1 Points", b: "Click <b>Load .crd / .txt / .csv</b> and pick your coordinate file. One Carlson <code>.crd</code> can hold both the VRS shots and the control points. For a text file, set <b>Text column order</b> first." },
+  { el: () => sec("h-pairs"), h: "2 Pairs", b: "Click <b>Select Range</b>, type the VRS shots that sit on a control point (for example <code>V1-V5</code>), then click <b>Add these points</b>. The page fills in the nearest control point within 5 ft, in italics: check each one. Untick <b>Incl.</b> for a pair you want reported but left out of the adjustment. The <b>Label</b> prints under the pair on the record sheet; leave it empty to print the control point's own description." },
+  { el: () => sec("h-res"), h: "Results", b: "The <b>Before</b> columns show how far each VRS shot is from its control point: the bearing, the horizontal distance, and <b>Vert</b> (control minus VRS). Look at how big the misses are, and whether they all point the same way. <b>Horiz dp</b> and <b>Vert dp</b> set the decimals." },
+  { el: () => sec("h-adj"), h: "3 Adjustment", b: "Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box, and the <b>After</b> columns in Results show what is left." },
+  { el: () => sec("h-scn"), h: "Compare Saved Adjustments", b: "Trying more than one adjustment? Click <b>Save this adjustment</b> at the bottom of box 3 for each one, then compare them here. <b>Use</b> brings one back." },
+  { el: () => sec("h-rec"), h: "Record details", b: "Fill in the project, who prepared it, notes on the check shots, and why you chose the adjustment. All of it prints on the record sheet below." },
+  { el: () => $("printBtn").parentElement, h: "Print the record", b: "Click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>New job</b> when you're done." },
+];
+let tourAt = -1, tourEl = null;
+function tourShow(i) {
+  tourEl?.classList.remove("tour-target");
+  tourAt = i; const s = TOUR[i];
+  $("tourN").textContent = `Step ${i + 1} of ${TOUR.length}`;
+  $("tourH").textContent = s.h; $("tourB").innerHTML = s.b;
+  $("tourExRow").hidden = !(i === 0 && !S.order.length);
+  $("tourBack").disabled = i === 0;
+  $("tourNext").textContent = i === TOUR.length - 1 ? "Done" : "Next";
+  $("tour").hidden = false;
+  tourEl = s.el(); tourEl.classList.add("tour-target");
+  tourEl.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function tourEnd() { tourEl?.classList.remove("tour-target"); tourEl = null; tourAt = -1; $("tour").hidden = true; $("tourBtn").focus(); }
+$("tourBtn").addEventListener("click", () => { tourShow(0); $("tourNext").focus(); });
+$("tourNext").addEventListener("click", () => tourAt < TOUR.length - 1 ? tourShow(tourAt + 1) : tourEnd());
+$("tourBack").addEventListener("click", () => { if (tourAt > 0) tourShow(tourAt - 1); });
+$("tourClose").addEventListener("click", tourEnd);
+addEventListener("keydown", e => { if (e.key === "Escape" && tourAt >= 0) tourEnd(); });
+// The example is the repo's made-up sample job, fetched from this same site; it is never loaded over points already on the page
+$("tourEx").addEventListener("click", async () => {
+  try {
+    const r = await fetch("samples/example-job.vrscheck.json"); if (!r.ok) throw 0;
+    const o = await r.json();
+    if (S.order.length) { toast("Points are already loaded, so the example wasn't opened."); $("tourExRow").hidden = true; return; }
+    openJob(o); $("tourExRow").hidden = true; toast("Example job loaded. Loading your own points replaces it.");
+  } catch (_) { toast("The example couldn't load here. Use Open job and pick samples/example-job.vrscheck.json."); }
+});
 
 S = restore() || BLANK();
 renderAll();

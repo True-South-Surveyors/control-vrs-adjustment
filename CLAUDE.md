@@ -192,6 +192,8 @@ This repo hosts **VRS Control Check**, a single-page browser tool the crew uses 
 
 Page sections: **1 Points**, **2 Pairs**, **3 Adjustment**, **Results**, **Compare Saved Adjustments** (filled with the **Save this adjustment** button at the bottom of 3 Adjustment), **Record details**, and a printable record sheet (print → Save as PDF).
 
+**Show me how** (header button, Dec 2026): a guided tour of eight cards (the header, Points, Pairs, Results, 3 Adjustment, Compare Saved Adjustments, Record details, the Print button), each outlining the part it describes. Its text is in `TOUR`: keep it in step when a section, button or label is renamed. It teaches the clicks only; the firm's rules (hold limits, file names, decimals) stay in the control SOPs, because this site is public. On an empty page its first card offers to load `samples/example-job.vrscheck.json` (fetched from the same site; it is never loaded over points already on the page). Nothing about the tour is saved.
+
 Layout (Dakota, Nov 2026): the sections sit in three rows of two, and all three rows share the same column edges, a narrow left column (300–380 px) and a wide right one: Points | Pairs, Adjustment | Results, Compare Saved Adjustments | Record details. Side by side, Points and Pairs are drawn the same height. Adjustment stays its own height so it can stay pinned on screen while you scroll Results. Compare Saved Adjustments shows each adjustment's name on its own line with its numbers below, so it fits the narrow column. On a narrow screen (960 px or less) everything stacks in one column, in that order.
 
 **Inputs**
