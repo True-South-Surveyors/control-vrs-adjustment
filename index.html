@@ -144,6 +144,14 @@ button.danger { background: var(--bad); border-color: var(--bad); color: var(--p
 .subopts { display: grid; gap: 10px; border-left: 2px solid var(--grid); padding-left: 12px; }
 .empty { color: var(--muted); padding: 14px 8px; text-align: center; }
 details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+/* Header (Dakota, Dec 2026): Show me how is the blue-outlined help button, the job-file actions sit in one Job menu, and the light/dark switch is small and set apart */
+button.help { border-color: var(--accent); color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+button.help .q { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 6; min-width: 180px; display: grid; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); }
+.menu button { border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: 4px; }
+.menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
+button.theme { font-size: 12.5px; padding: 4px 9px; color: var(--muted); margin-left: 10px; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 4px; font-size: 13px; z-index: 9; }
 /* Guided tour ("Show me how"): a card in the bottom corner, and an outline around the box it describes, with the rest of the page dimmed by a wide shadow. Nothing about it is saved. */
 .tour { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; z-index: 8; background: var(--panel); border: 2px solid var(--accent); border-radius: 6px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
@@ -209,18 +217,24 @@ header.top.tour-target, .row.tour-target { background: var(--panel); }
     <div>
       <h1>VRS Control Check</h1>
       <p class="sub">Inverse each observed VRS point to the engineer's control, try adjustments, and print the record for the job file.</p>
-      <p class="hint">This job is kept only while this tab is open. Use Save for later to keep it.</p>
+      <p class="hint">This job is kept only while this tab is open. Use Save for later (in the Job menu) to keep it.</p>
     </div>
     <div class="row">
-      <button type="button" id="tourBtn">Show me how</button>
-      <span class="file"><button type="button">Open saved</button><input id="jobFile" type="file" accept=".json,application/json" aria-label="Open a file made with Save for later" title="Opens a file made with Save for later, so you can pick the check back up where you left off."></span>
-      <button type="button" id="saveJob" title="Saves everything on this page (points, pairs, adjustments and record details) to a file on your computer, so you can finish the check later with Open saved.">Save for later</button>
-      <button type="button" id="resetJob">New job</button>
-      <button type="button" id="themeBtn">Light mode</button>
+      <button type="button" class="help" id="tourBtn"><span class="q" aria-hidden="true">?</span>Show me how</button>
+      <div class="menu-wrap">
+        <button type="button" id="jobBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="jobMenu">Job <span aria-hidden="true">▾</span></button>
+        <div class="menu" id="jobMenu" role="menu" aria-labelledby="jobBtn" hidden>
+          <button type="button" role="menuitem" id="resetJob" title="Clears the page to start a new check. You'll be asked first.">New job</button>
+          <button type="button" role="menuitem" id="openJob" title="Opens a file made with Save for later, so you can pick the check back up where you left off.">Open saved</button>
+          <button type="button" role="menuitem" id="saveJob" title="Saves everything on this page (points, pairs, adjustments and record details) to a file on your computer, so you can finish the check later with Open saved.">Save for later</button>
+        </div>
+        <input id="jobFile" type="file" accept=".json,application/json" hidden aria-label="Open a file made with Save for later">
+      </div>
+      <button type="button" class="theme" id="themeBtn">Light mode</button>
     </div>
   </header>
   <div class="panel confirm noprint" id="resetBar" hidden role="alertdialog" aria-labelledby="resetMsg">
-    <p id="resetMsg" style="margin:0"><b>Start a new job?</b> This clears the loaded points, pairs, adjustments and record details. Use Save for later first if you want to keep it.</p>
+    <p id="resetMsg" style="margin:0"><b>Start a new job?</b> This clears the loaded points, pairs, adjustments and record details. Use Save for later (in the Job menu) first if you want to keep it.</p>
     <div class="row"><button type="button" id="resetCancel">Keep working</button><button type="button" class="danger" id="resetYes">Clear and start new</button></div>
   </div>
 
@@ -1215,6 +1229,18 @@ $("dlPts").addEventListener("click", () => {
   const txt = ids.map(id => { const p = R.T.apply(S.points[id]); return [id, p.n.toFixed(4), p.e.toFixed(4), p.z == null ? "" : p.z.toFixed(4), p.d.replace(/,/g, " ")].join(","); }).join("\n");
   download(`${S.meta.project || "control-check"}-adjusted-VRS.txt`, txt, "text/plain");
 });
+// Job menu: New job, Open saved, Save for later. It closes on a pick, on Escape or Tab, or on a click anywhere else.
+function jobMenu(open) { $("jobMenu").hidden = !open; $("jobBtn").setAttribute("aria-expanded", String(open)); if (open) $("jobMenu").querySelector("button").focus(); }
+$("jobBtn").addEventListener("click", () => jobMenu($("jobMenu").hidden));
+$("jobMenu").addEventListener("click", e => { if (e.target.closest("button")) jobMenu(false); });
+$("jobMenu").addEventListener("keydown", e => {
+  const items = [...$("jobMenu").querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+  else if (e.key === "Escape") { jobMenu(false); $("jobBtn").focus(); }
+  else if (e.key === "Tab") jobMenu(false);
+});
+document.addEventListener("click", e => { if (!$("jobMenu").hidden && !e.target.closest(".menu-wrap")) jobMenu(false); });
+$("openJob").addEventListener("click", () => $("jobFile").click());
 $("saveJob").addEventListener("click", () => download(`${S.meta.project || "control-check"}.vrscheck.json`, JSON.stringify(S, null, 1), "application/json"));
 // Replaces the page's job with a saved one (Open saved, or the tour's example); throws if it isn't a saved job
 function openJob(o) { if (!o.points) throw 0; S = Object.assign(BLANK(), o); if (S.example) S.sample = true; delete S.example; delete $("ptStatus").dataset.msg; changed(true); }
@@ -1253,7 +1279,7 @@ $("printBtn").addEventListener("click", () => { if (inFrame) $("printHint").hidd
 // empty page, loading the made-up example job. Keep the steps in step with the panels' names and buttons.
 const sec = id => $(id).closest("section");
 const TOUR = [
-  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br><b>Save for later</b> saves everything on the page (points, pairs, adjustments and record details) to a file on your computer. <b>Open saved</b> opens that file so you can pick the check back up. <b>New job</b> clears the page." },
+  { el: () => document.querySelector("header.top"), h: "Start here", b: "This page checks VRS shots against the engineer's control points. It shows how far apart each pair is, tries adjustments, and prints a record sheet. Nothing you load leaves this computer, and the page forgets the job when you close the tab.<br>The <b>Job</b> menu holds the file actions. <b>Save for later</b> saves everything on the page (points, pairs, adjustments and record details) to a file on your computer. <b>Open saved</b> opens that file so you can pick the check back up. <b>New job</b> clears the page. Click <b>Show me how</b> any time to see these steps again." },
   { el: () => sec("h-pts"), h: "1 Points", b: "Click <b>Load .crd / .txt / .csv</b> and pick your coordinate file. One Carlson <code>.crd</code> can hold both the VRS shots and the control points. For a text file, set <b>Text column order</b> first." },
   { el: () => sec("h-pairs"), h: "2 Pairs", b: "Click <b>Select Range</b>, type the VRS shots that sit on a control point (for example <code>V1-V5</code>), then click <b>Add these points</b>. The page fills in the nearest control point within 5 ft, in italics: check each one. Untick <b>Incl.</b> for a pair you want reported but left out of the adjustment. The <b>Label</b> prints under the pair on the record sheet; leave it empty to print the control point's own description." },
   { el: () => sec("h-adj"), h: "3 Adjustment", b: "Choose how to bring the VRS shots onto the control points. Leave both on <b>None</b> to hold the VRS shots as they are. Otherwise pick a Translation, Rotation or Scale option, and a vertical translation. The numbers to apply show in the shaded box. Box 4, Results, shows the effect, so you can try options here and compare." },
@@ -1261,7 +1287,7 @@ const TOUR = [
   { el: () => sec("h-scn"), h: "5 Compare Saved Adjustments", b: "Trying more than one adjustment? Click <b>Save this adjustment</b> at the bottom of box 3 for each one, then compare them here. <b>Use</b> brings one back." },
   { el: () => sec("h-rec"), h: "6 Record details", b: "Fill in the project, who prepared it, notes on the check shots, and why you chose the adjustment. All of it prints on the record sheet in box 7, below." },
   { el: () => sec("h-pdf"), h: "7 PDF Preview", b: "This is the record sheet, exactly as it will print: each pair before and after the adjustment, the adjustment used, the plot (once there are two or more pairs), and the record details from box 6. It updates as you change anything, so check it here before you print." },
-  { el: () => $("printBtn").parentElement, h: "Print the record", b: "Back in box 6, click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>New job</b> when you're done." },
+  { el: () => $("printBtn").parentElement, h: "Print the record", b: "Back in box 6, click <b>Print / Save PDF</b> and choose <b>Save as PDF</b> to file the record. This page only reports the adjustment: apply it yourself in Carlson. On a shared computer, click <b>Job</b>, then <b>New job</b>, when you're done." },
 ];
 let tourAt = -1, tourEl = null;
 function tourShow(i) {
@@ -1289,7 +1315,7 @@ $("tourEx").addEventListener("click", async () => {
     const o = await r.json();
     if (S.order.length) { toast("Points are already loaded, so the example wasn't opened."); $("tourExRow").hidden = true; return; }
     openJob(o); $("tourExRow").hidden = true; toast("Example job loaded. Loading your own points replaces it.");
-  } catch (_) { toast("The example couldn't load here. Use Open saved and pick samples/example-job.vrscheck.json."); }
+  } catch (_) { toast("The example couldn't load here. Use Job, then Open saved, and pick samples/example-job.vrscheck.json."); }
 });
 
 S = restore() || BLANK();
