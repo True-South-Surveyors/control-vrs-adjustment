@@ -96,12 +96,9 @@ try {
     # Expected answer, shell (PS = PowerShell), folder the command starts in, command.
     # {MAIN} {FEATURE} are those folders' full paths; {NL} is a line break.
     $cases = @(
-        # Commits and pushes on main are refused; reading and branching are fine.
+        # Commits on main are refused; reading and branching are fine.
         @('deny',  'PS',   'MAIN',    'git commit -m "Fix totals"'),
         @('deny',  'PS',   'MAIN',    'git commit --allow-empty --dry-run -m "Safety check test"'),
-        @('deny',  'PS',   'MAIN',    'git push --dry-run origin main'),
-        @('deny',  'PS',   'MAIN',    'git push'),
-        @('deny',  'PS',   'MAIN',    'git push origin HEAD'),
         @('allow', 'PS',   'MAIN',    'git status'),
         @('allow', 'PS',   'MAIN',    'git pull'),
         @('allow', 'PS',   'MAIN',    'git switch main; git pull'),
@@ -121,21 +118,31 @@ try {
         @('allow', 'PS',   'FEATURE', 'git push -u origin feature-x'),
         @('allow', 'PS',   'FEATURE', 'git fetch origin; git merge --no-edit origin/main'),
         @('allow', 'PS',   'FEATURE', 'git branch -d old-branch'),
-        @('allow', 'PS',   'FEATURE', 'gh pr create --title "WIP: x" --body "Planned files: y"'),
-        @('allow', 'PS',   'FEATURE', 'gh pr list --json number,title,body,author,headRefName,files'),
+        @('allow', 'PS',   'FEATURE', 'gh pr create --draft --title "x" --body "Planned files: y"'),
+        @('allow', 'PS',   'FEATURE', 'gh pr ready 6'),
+        @('allow', 'PS',   'FEATURE', 'gh pr list --json number,title,body,author,headRefName,isDraft,files'),
         @('allow', 'PS',   'FEATURE', 'gh pr view 6'),
 
-        # Pushing to main, or overwriting or deleting a branch on GitHub, from anywhere.
-        @('deny',  'PS',   'FEATURE', 'git push origin main'),
-        @('deny',  'PS',   'FEATURE', 'git push origin HEAD:main'),
-        @('deny',  'PS',   'FEATURE', 'git push origin feature-x:refs/heads/main'),
+        # Plain pushes to main are left to GitHub's own rules, which refuse them.
+        @('allow', 'PS',   'MAIN',    'git push --dry-run origin main'),
+        @('allow', 'PS',   'MAIN',    'git push'),
+        @('allow', 'PS',   'MAIN',    'git push origin HEAD'),
+        @('allow', 'PS',   'FEATURE', 'git push origin main'),
+        @('allow', 'PS',   'FEATURE', 'git push origin HEAD:main'),
+        @('allow', 'PS',   'FEATURE', 'git push origin feature-x:refs/heads/main'),
+        @('allow', 'Bash', 'FEATURE', 'cd "{MAIN}" && git push'),
+        @('allow', 'PS',   'FEATURE', 'git -C $env:TEMP push'),
+
+        # Overwriting or deleting a branch on GitHub, from anywhere.
+        @('deny',  'PS',   'MAIN',    'git push --dry-run --force origin main'),
+        @('deny',  'PS',   'MAIN',    'git push origin :main'),
         @('deny',  'PS',   'FEATURE', 'git push --force'),
         @('deny',  'PS',   'FEATURE', 'git push -f'),
         @('deny',  'PS',   'FEATURE', 'git push --force-with-lease'),
         @('deny',  'PS',   'FEATURE', 'git push origin +feature-x'),
         @('deny',  'PS',   'FEATURE', 'git push origin :feature-x'),
         @('deny',  'PS',   'FEATURE', 'git push --delete origin feature-x'),
-        @('deny',  'Bash', 'FEATURE', '"/c/Program Files/Git/cmd/git.exe" push origin main'),
+        @('deny',  'Bash', 'FEATURE', '"/c/Program Files/Git/cmd/git.exe" push --force'),
 
         # Skipping the git hooks, or switching them off.
         @('deny',  'PS',   'FEATURE', 'git commit --no-verify -m "x"'),
@@ -159,18 +166,17 @@ try {
         @('allow', 'PS',   'MAIN',    'git -C "{FEATURE}" commit -m "x"'),
         @('deny',  'PS',   'FEATURE', 'Set-Location "{MAIN}"; git commit -m "x"'),
         @('deny',  'Bash', 'FEATURE', 'cd "{MAIN}" && git commit -m "x"'),
-        @('deny',  'Bash', 'FEATURE', 'cd "{MAIN}" && git push'),
-        @('allow', 'Bash', 'MAIN',    'cd "{FEATURE}" && git push'),
+        @('allow', 'Bash', 'MAIN',    'cd "{FEATURE}" && git commit -m "x"'),
         @('deny',  'PS',   'FEATURE', 'git -C $env:TEMP commit -m "x"'),
         @('deny',  'Bash', 'FEATURE', 'GIT_DIR=/c/x/.git git commit -m "x"'),
 
         # Git commands that are only text are not run; ones in another line or shell are.
-        @('allow', 'PS',   'FEATURE', 'git commit -m "Explain why git push origin main is blocked"'),
-        @('allow', 'Bash', 'FEATURE', 'git commit -m "$(cat <<''EOF''{NL}Fix it{NL}{NL}Don''t git push origin main.{NL}EOF{NL})"'),
-        @('allow', 'PS',   'FEATURE', 'git status # then git push origin main'),
-        @('deny',  'PS',   'FEATURE', 'git status{NL}git push origin main'),
-        @('deny',  'Bash', 'FEATURE', 'bash -c "git push origin main"'),
-        @('deny',  'Bash', 'FEATURE', 'bash -c ''git push origin main'''),
+        @('allow', 'PS',   'FEATURE', 'git commit -m "Explain why git push --force is blocked"'),
+        @('allow', 'Bash', 'FEATURE', 'git commit -m "$(cat <<''EOF''{NL}Fix it{NL}{NL}Don''t git push --force.{NL}EOF{NL})"'),
+        @('allow', 'PS',   'FEATURE', 'git status # then git push --force'),
+        @('deny',  'PS',   'FEATURE', 'git status{NL}git push --force'),
+        @('deny',  'Bash', 'FEATURE', 'bash -c "git push --force"'),
+        @('deny',  'Bash', 'FEATURE', 'bash -c ''git push --force'''),
 
         # GitHub: read-only gh api, and merges only as a plain command on its own.
         @('allow', 'PS',   'FEATURE', 'gh api repos/o/r/pulls/5'),
@@ -227,9 +233,10 @@ try {
     $other = (git -C $hist rev-parse HEAD) -as [string]
     $zero = '0' * 40
     $pushes = @(
-        @('blocked', "refs/heads/main $b refs/heads/main $a", 'update main'),
-        @('blocked', "refs/heads/master $b refs/heads/master $a", 'update master'),
-        @('blocked', "(delete) $zero refs/heads/main $a", 'delete main'),
+        # Updating or deleting main is left to GitHub's own rules, which refuse it.
+        @('allowed', "refs/heads/main $b refs/heads/main $a", 'update main'),
+        @('allowed', "(delete) $zero refs/heads/main $a", 'delete main'),
+        @('blocked', "refs/heads/main $other refs/heads/main $b", 'overwrite commits on main'),
         @('allowed', "refs/heads/main $b refs/heads/main $zero", 'create main in a new repo'),
         @('allowed', "refs/heads/feature-x $b refs/heads/feature-x $zero", 'new feature branch'),
         @('allowed', "refs/heads/feature-x $b refs/heads/feature-x $a", 'add commits to a feature branch'),

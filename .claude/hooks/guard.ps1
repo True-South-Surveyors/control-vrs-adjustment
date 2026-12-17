@@ -1,6 +1,7 @@
 # Team git rules for Claude Code. Runs before every shell command Claude makes.
-# Free-plan stand-in for GitHub's paid branch protection; .githooks/pre-push is the second layer.
-# Rules: no commits or pushes straight to main, no force pushes, no skipping checks,
+# GitHub's own rules (the organisation ruleset "Protect main") refuse pushes to main, from any computer
+# or app. This covers what GitHub can't see or doesn't check; .githooks/pre-push is the second layer.
+# Rules: no commits on main, no force pushes to any branch, no skipping checks,
 # no destructive resets, and no merging a pull request until Claude has reviewed its latest commit
 # and it includes everything already merged into main.
 
@@ -117,12 +118,10 @@ function GitCalls([string]$sub) {
         foreach ($c in [regex]::Matches($m.Value, '(?<=\s)-C\s+(?<p>' + $word + ')')) {
             if ($dir) { $dir = ResolveFolder $c.Groups['p'].Value $dir }
         }
-        # The rest of this git command, up to the next ; & | or line break: Rest with quoted text
-        # blanked out (as in Unquote), Plain with just the quote marks taken away.
-        $after = $cmd.Substring($m.Index + $m.Length)
-        $rest = ((Unquote $after) -split '[;&|\r\n]')[0]
-        $plain = ($after -split '[;&|\r\n]')[0] -replace '["'']', ''
-        [pscustomobject]@{ Dir = $dir; Rest = $rest; Plain = $plain }
+        # The rest of this git command, up to the next ; & | or line break, with quoted text
+        # blanked out (as in Unquote).
+        $rest = ((Unquote $cmd.Substring($m.Index + $m.Length)) -split '[;&|\r\n]')[0]
+        [pscustomobject]@{ Dir = $dir; Rest = $rest }
     }
 }
 
@@ -170,20 +169,6 @@ foreach ($p in GitCalls 'push') {
         $p.Rest -cmatch '\s-[a-zA-Z]*[fd]\b' -or
         $p.Rest -match '\s[+:]\S') {
         Decide 'deny' 'Team rule: no force pushes or remote branch deletion. If the push was rejected, run git fetch origin then git merge --no-edit origin/<branch>, then push again.'
-    }
-    if ($p.Plain -match ('\s(\S+:)?(refs/heads/)?' + $main + '(\s|$)')) {
-        Decide 'deny' 'Team rule: never push to main. Push a feature branch and open a pull request.'
-    }
-    # It pushes the current branch unless it pushes only tags, or names a remote and a branch, other
-    # than HEAD or @ (a branch worked out when it runs, such as $(git branch --show-current), counts as current).
-    $names = @($p.Rest.Trim() -split '\s+' | Where-Object { $_ -and $_ -notmatch '^(-|\d?>)' })
-    $current = $p.Rest -notmatch '\s--tags\b' -and ($names.Count -lt 2 -or
-        @($names | Select-Object -Skip 1 | Where-Object { $_ -match '^\+?(HEAD|@)?(:|$)|[$`]|""' }).Count -gt 0)
-    if ($current) {
-        if (-not $p.Dir) { Decide 'deny' $unknownFolder }
-        if ((CurrentBranch $p.Dir) -match "^$main$") {
-            Decide 'deny' 'Team rule: you are on main. Create a feature branch (git switch -c <name>), then push that.'
-        }
     }
 }
 
@@ -266,7 +251,7 @@ if ($cmd -match '\bgh(\.exe)?["'']?\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?){0,3}pr\s+(?:-
         }
         $target = $t
     }
-    $viewArgs = @('pr', 'view') + $(if ($target) { @($target) } else { @() }) + @('--json', 'number,state,headRefOid,headRefName,baseRefName,title,url,comments')
+    $viewArgs = @('pr', 'view') + $(if ($target) { @($target) } else { @() }) + @('--json', 'number,state,isDraft,headRefOid,headRefName,baseRefName,title,url,comments')
     $ok = $false
     $behind = ''
     try {
@@ -315,6 +300,9 @@ if ($cmd -match '\bgh(\.exe)?["'']?\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?){0,3}pr\s+(?:-
     }
     if ($headArg -ne $pr.headRefOid) {
         Decide 'deny' "Team rule: add --match-head-commit $($pr.headRefOid) to the merge, so GitHub refuses it if anything is pushed to the branch after this check."
+    }
+    if ($pr.isDraft) {
+        Decide 'deny' "Team rule: this pull request is still a draft. Once the work is finished, mark it ready (gh pr ready $($pr.number)), then merge."
     }
     if ($pr.title -match '^\s*WIP\b') {
         Decide 'deny' 'Team rule: the pull request title still starts with WIP. Give it a final plain-English title (gh pr edit --title), since it becomes the commit message on main.'

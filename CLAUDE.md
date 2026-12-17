@@ -8,9 +8,13 @@ Two people share this repo from three Windows machines. GitHub is the source of 
 
 ## Guardrails (enforced, don't work around them)
 
-`.claude/hooks/guard.ps1` and `.githooks/pre-push` block: committing or pushing to `main`,
-force pushes, skipping the git hooks (`--no-verify`, `git commit -n`), and merging a pull request
-that has not been reviewed or is missing newer changes from `main`. The guard checks the folder a
+GitHub's own rules (the organisation ruleset "Protect main", on every repo, admins included) refuse
+pushing to `main` without a pull request, force pushes to `main` and deleting it. Only a person
+changes that ruleset, on github.com.
+
+`.claude/hooks/guard.ps1` and `.githooks/pre-push` block what GitHub doesn't: committing on `main`,
+force pushes to any branch, skipping the git hooks (`--no-verify`, `git commit -n`), and merging a pull request
+that is still a draft, has not been reviewed or is missing newer changes from `main`. The guard checks the folder a
 command really runs in (`git -C <folder>`, or a `cd <folder>` before it), so that folder must be
 written out in full, with no variables such as `$env:TEMP`. If one of them
 blocks you, follow its message. Never edit or disable them unless a person explicitly asks.
@@ -22,17 +26,16 @@ blocks you, follow its message. Never edit or disable them unless a person expli
 
 1. **Start fresh:** `git switch main`, then `git pull`.
 2. **Check for overlap:** we often work at the same time. Run
-   `gh pr list --json number,title,body,author,headRefName,files`. If someone else's open PR touches,
+   `gh pr list --json number,title,body,author,headRefName,isDraft,files`. If someone else's open PR touches,
    or plans to touch, the files or area this change will touch, tell us who and what before
-   starting, so we can agree who goes first. A `WIP:` PR may list no files yet: judge it by the
+   starting, so we can agree who goes first. A draft PR may list no files yet: judge it by the
    planned files in its body.
 3. **Branch and announce it:** run `git switch -c <short-description>` (for example
    `fix-report-totals`) as a command on its own, then `git commit --allow-empty -m "Start: <what this
    change is>" -m "Planned files: <files or area this will touch>"`, `git push -u origin <branch>`
-   and `gh pr create --title "WIP: <what this change is>" --body "Planned files: <files or area this
-   will touch>"`. This early PR is how the other person's
-   overlap check sees the work while it is being built. (Draft PRs aren't available for private
-   repos on our free plan, hence `WIP:`.) If the work mixes something that needs a Thorough review
+   and `gh pr create --draft --title "<what this change is>" --body "Planned files: <files or area
+   this will touch>"`. This early draft PR is how the other person's overlap check sees the work
+   while it is being built, and GitHub won't merge it until it is marked ready. If the work mixes something that needs a Thorough review
    (step 8) with other changes, make them separate branches and PRs, so the rest gets the lighter
    review it needs, unless these rules or the repo's About section put them together (a rules
    update, a new repo's first branch, or a repo's one-pull-request-per-sitting rule).
@@ -54,7 +57,7 @@ blocks you, follow its message. Never edit or disable them unless a person expli
    the repo) with the Write tool, so it is plain UTF-8 (PowerShell's `>`, `Out-File` and
    `Set-Content` garble it or add an invisible byte-order mark), then `gh pr edit --title "<final plain-English title>" --body-file <that file>`. The
    description says what changed, why, and how it was checked, for a non-programmer. The title
-   becomes the commit message on `main`, and the guard refuses to merge a `WIP:` title.
+   becomes the commit message on `main`. It stays a draft until it is approved (step 9).
 7. **Catch up with the PR's base branch** (usually `main`): `git fetch origin`, then
    `git merge --no-edit origin/<base>` (not `git pull`, which rebases on some machines and rewrites
    pushed commits). If it reports conflicts, resolve them so both people's changes survive (never
@@ -99,7 +102,8 @@ blocks you, follow its message. Never edit or disable them unless a person expli
      plain-English summary of what was checked (including which review level) and anything we
      should know.
      New commits after approval need a fresh review and a fresh comment.
-9. **Merge:** `gh pr merge <PR number> --squash --delete-branch --match-head-commit <approved full sha>`, as a
+9. **Merge:** once approved, mark the PR ready with `gh pr ready <PR number>`. Then
+   `gh pr merge <PR number> --squash --delete-branch --match-head-commit <approved full sha>`, as a
    command on its own with no quoted text. The one exception is merging in another repo's folder,
    for example a PR in another of our repos while the session is open in this one, or the rules
    sync in the `sync-rules` skill: then a single `Set-Location "<folder>";` (PowerShell) or
