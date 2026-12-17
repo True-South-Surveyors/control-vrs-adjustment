@@ -1,0 +1,19 @@
+# A tiny check that runs on every pull request. It does nothing by itself: GitHub can only refuse to
+# merge a pull request that is missing newer changes from main when the repo has at least one
+# required check, and this is it. The refusing is done by the organisation ruleset "Protect main"
+# ("Require status checks to pass", with "Require branches to be up to date before merging").
+# The ruleset finds the check by its job name, latest-main, so don't rename it.
+name: Latest main
+
+on:
+  pull_request:
+
+# It reads and changes nothing in the repo.
+permissions: {}
+
+jobs:
+  latest-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Check ran. GitHub itself makes sure the branch includes the latest main."

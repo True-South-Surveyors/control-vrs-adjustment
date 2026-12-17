@@ -13,5 +13,10 @@ git's own layer:
 must print a BLOCKED message. Last, check GitHub's rules, which are what stop pushes to `main`:
 `gh api "repos/{owner}/{repo}/rules/branches/main" --jq ".[].type"` (typed exactly like that; gh
 fills in the repo) must list `pull_request`, `non_fast_forward` and `deletion`. Don't test this one
-with a real push. Nothing is committed or sent either way. Report each result; if anything was not
+with a real push. If it also lists `required_status_checks`, then
+`gh api "repos/{owner}/{repo}/rules/branches/main" --jq ".[].parameters.strict_required_status_checks_policy // empty"`
+must print `true` (the "Require branches to be up to date before merging" box), and
+`.github/workflows/latest-main.yml` must exist, or nothing could merge. If it isn't listed, say that
+GitHub isn't yet refusing merges that are missing the latest `main` (the guard still does); that
+alone is not a failure. Nothing is committed or sent either way. Report each result; if anything was not
 refused, or a GitHub rule is missing, stop and tell us.
