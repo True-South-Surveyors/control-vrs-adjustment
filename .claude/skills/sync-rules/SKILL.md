@@ -36,6 +36,7 @@ When asked to "push the new rules to all our repos", for each repo in
   agree. Their folder and branch are never touched; once the update is merged, their PR must catch
   up with `main` (step 7) before it can merge, keeping both sides of any conflict.
 - **Copied as-is:** `.claude/hooks/guard.ps1`, `.claude/hooks/guard-tests.ps1`, `.githooks/pre-push`,
+  `.github/workflows/latest-main.yml` (a repo's other workflows stay as they are),
   `.claude/skills/sync-rules/SKILL.md`, `.claude/skills/test-safety-checks/SKILL.md`.
 - **Merged, keeping the repo's own additions:**
   - `.claude/settings.json`: the template's entries, plus any the repo added.

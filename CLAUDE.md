@@ -9,10 +9,12 @@ Two people share this repo from three Windows machines. GitHub is the source of 
 ## Guardrails (enforced, don't work around them)
 
 GitHub's own rules (the organisation ruleset "Protect main", on every repo, admins included) refuse
-pushing to `main` without a pull request, force pushes to `main` and deleting it. Only a person
-changes that ruleset, on github.com.
+pushing to `main` without a pull request, force pushes to `main` and deleting it. Once its "Require
+status checks" rule is turned on, they also refuse merging a pull request that is missing newer
+changes from `main` or whose `latest-main` check (`.github/workflows/latest-main.yml`) hasn't
+passed. Only a person changes that ruleset, on github.com.
 
-`.claude/hooks/guard.ps1` and `.githooks/pre-push` block what GitHub doesn't: committing on `main`,
+`.claude/hooks/guard.ps1` and `.githooks/pre-push` block the rest on our computers: committing on `main`,
 force pushes to any branch, skipping the git hooks (`--no-verify`, `git commit -n`), and merging a pull request
 that is still a draft, has not been reviewed or is missing newer changes from `main`. The guard checks the folder a
 command really runs in (`git -C <folder>`, or a `cd <folder>` before it), so that folder must be
@@ -41,8 +43,8 @@ blocks you, follow its message. Never edit or disable them unless a person expli
    update, a new repo's first branch, or a repo's one-pull-request-per-sitting rule).
 4. **Build** the change. Run it or test it the way this README says, and show us it works.
    The team's shared safety checks (`.claude/hooks/guard.ps1`, `.claude/hooks/guard-tests.ps1`,
-   `.githooks/pre-push`, the template's entries in `.claude/settings.json`, and the skills
-   `.claude/skills/sync-rules/` and `.claude/skills/test-safety-checks/`) are changed only in
+   `.githooks/pre-push`, `.github/workflows/latest-main.yml`, the template's entries in
+   `.claude/settings.json`, and the skills `.claude/skills/sync-rules/` and `.claude/skills/test-safety-checks/`) are changed only in
    the template (see "Team rules come from the template" below), even when the problem is found in
    another repo. A repo's own checks, such as a job-file check in `tools/hooks/`, are changed in
    that repo, only when a person asks or its About section says to, never so that a job file gets
@@ -111,7 +113,10 @@ blocks you, follow its message. Never edit or disable them unless a person expli
    variables such as `$env:TEMP` (its quotes are the only ones allowed), because the guard refuses
    `--repo`. The sha makes GitHub refuse the merge if anything was
    pushed after the review. A person will be asked to approve it. If the guard says the base branch
-   has moved on (the other person merged first), go back to step 7.
+   has moved on (the other person merged first), go back to step 7. If GitHub says a required check
+   is still expected or running, wait for it with `gh pr checks <PR number> --watch` (usually under
+   a minute), then merge again. If that says no checks are reported, try again after a few seconds;
+   if there are still none, the PR probably conflicts with `main`, so go back to step 7.
 10. **Tidy up:** `git switch main`, then `git pull`.
 
 Before ending a session, commit and push any work in progress to its branch, even if it is unfinished,
