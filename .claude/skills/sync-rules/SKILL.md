@@ -26,6 +26,11 @@ When asked to "push the new rules to all our repos", for each repo in
   touch safety checks, so the review is **Thorough**. Before reviewing, run the tests in the clone
   (`powershell -NoProfile -ExecutionPolicy Bypass -File "<clone>\.claude\hooks\guard-tests.ps1"`);
   they must pass, which also checks the hand-merged `.claude/settings.json`.
+- **GitHub's rules must be on first.** The guard and pre-push leave pushes to `main` to GitHub's own
+  rules, so before merging the update into a repo, run
+  `gh api "repos/True-South-Surveyors/<repo>/rules/branches/main" --jq ".[].type"`. It must list
+  `pull_request`, `non_fast_forward` and `deletion`. If any is missing, stop and tell us: a person
+  fixes the "Protect main" ruleset on github.com before that repo gets the update.
 - **Someone may be working in the repo.** Run the overlap check (step 2) in each clone. If someone's
   open PR touches files the update changes, tell us who and what, and leave that repo until we
   agree. Their folder and branch are never touched; once the update is merged, their PR must catch
