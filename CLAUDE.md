@@ -9,10 +9,10 @@ Two people share this repo from three Windows machines. GitHub is the source of 
 ## Guardrails (enforced, don't work around them)
 
 GitHub's own rules (the organisation ruleset "Protect main", on every repo, admins included) refuse
-pushing to `main` without a pull request, force pushes to `main` and deleting it. Once its "Require
-status checks" rule is turned on, they also refuse merging a pull request that is missing newer
-changes from `main` or whose `latest-main` check (`.github/workflows/latest-main.yml`) hasn't
-passed. Only a person changes that ruleset, on github.com.
+pushing to `main` without a pull request, force pushes to `main` and deleting it. They also refuse
+merging a pull request that is missing newer changes from `main` or whose `latest-main` check
+(`.github/workflows/latest-main.yml`) hasn't passed. Only a person changes that ruleset, on
+github.com.
 
 `.claude/hooks/guard.ps1` and `.githooks/pre-push` block the rest on our computers: committing on `main`,
 force pushes to any branch, skipping the git hooks (`--no-verify`, `git commit -n`), and merging a pull request

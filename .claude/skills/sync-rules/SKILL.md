@@ -75,11 +75,11 @@ When asked to "push the new rules to all our repos", for each repo in
   PROGRESS.md).
 - **Check its rules and notes against the template.** Read its CLAUDE.md and the notes its About
   section points to (for example SPEC.md, NOTES.md, TODO.md, PROGRESS.md) for steps the template's
-  rules would now block or contradict (for example pm-folder-icons' release steps push straight to
-  `main`: rewrite as version bump through a PR, merge, `git switch main`, `git pull`, then
-  `git tag vX <hash of the version-bump commit>` (by its hash, in case the other person merged
-  something after it) and `git push origin vX`). Show us each conflict and the proposed rewrite before
-  committing.
+  rules would now block or contradict (for example release steps that push straight to `main`, as
+  pm-folder-icons' once did: rewrite as version bump through a PR, merge, `git switch main`,
+  `git pull`, then `git tag vX <hash of the version-bump commit>` (by its hash, in case the other
+  person merged something after it) and `git push origin vX`). Show us each conflict and the
+  proposed rewrite before committing.
 - **Keep job files out of git.** If the repo handles job files (written rules, or signs such as
   ignore-file comments or notes about real job folders), make sure its About section says that job
   files and other client data never go in git and how its check, if it has one, refuses them. Job and client names are
